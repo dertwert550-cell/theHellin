@@ -1,7 +1,5 @@
 name: Publish Atelier Forms
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,13 +17,16 @@ jobs:
       - name: Verify and unpack the complete site
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/atelier-v66/atelier-site-v66.zip" -o atelier.zip
-          echo 'e09a47d728b1ddc5e422e2a76adfa16f78030bf5881df6e60562185fe3235288  atelier.zip' | sha256sum --check
+          curl --fail --silent --show-error --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/atelier-v67/atelier-site-v67.zip" -o atelier.zip
+          echo '4290c2666f54869d6e9cfaf7972fd9b906d034a08d5bc9678850d0387ac3893f atelier.zip' | sha256sum --check
           unzip -q atelier.zip -d public
+          sed -i 's/ · Джунгли · Ледниковый период · Джунгли · Ледниковый период/ · Джунгли · Ледниковый период/' public/index.html
           test -s public/index.html
           test -s public/compare.html
           test -s public/arena.html
           test -s public/world2/ordinary/chicken/model.glb
+          test -s public/world2/jungle/tiger/model.glb
+          test -s public/world2/ice-age/mammoth/model.glb
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
