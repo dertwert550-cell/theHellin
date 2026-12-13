@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -31,19 +30,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
-      - name: Wait for Pages artifact registration
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for attempt in {1..12}; do
-            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '.artifacts | map(select(.expired == false)) | length' | grep -Eq '^[1-9][0-9]*
-        uses: actions/deploy-pages@v4
-; then
-              exit 0
-            fi
-            sleep 5
-          done
-          echo 'Pages artifact was not registered in time' >&2
-          exit 1
+      - name: Let GitHub register the Pages artifact
+        run: sleep 22
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
