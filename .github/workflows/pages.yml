@@ -1,0 +1,33 @@
+name: Publish Atelier Forms
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: Verify and unpack the complete site
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/atelier-v66/atelier-site-v66.zip" -o atelier.zip
+          echo 'e09a47d728b1ddc5e422e2a76adfa16f78030bf5881df6e60562185fe3235288  atelier.zip' | sha256sum --check
+          unzip -q atelier.zip -d public
+          test -s public/index.html
+          test -s public/compare.html
+          test -s public/arena.html
+          test -s public/world2/ordinary/chicken/model.glb
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
