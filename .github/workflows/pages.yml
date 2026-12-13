@@ -20,6 +20,10 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/atelier-v67/atelier-site-v67.zip" -o atelier.zip
           echo '4290c2666f54869d6e9cfaf7972fd9b906d034a08d5bc9678850d0387ac3893f atelier.zip' | sha256sum --check
           unzip -q atelier.zip -d public
+          curl --fail --silent --show-error --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/atelier-v69/atelier-patch-v69.zip" -o patch.zip
+          echo '6d724d89aff7f1d6408cddc2aa9d00a02f724296c8a84b40fdf6a4dd7509bb91 patch.zip' | sha256sum --check
+          unzip -oq patch.zip -d public
+          test -s public/gallery/viewer-main-v69.mjs
           sed -i 's/ · Джунгли · Ледниковый период · Джунгли · Ледниковый период/ · Джунгли · Ледниковый период/' public/index.html
           test -s public/index.html
           test -s public/compare.html
@@ -34,3 +38,5 @@ jobs:
         run: sleep 22
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
+        with:
+          timeout: 900000
