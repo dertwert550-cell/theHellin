@@ -1,7 +1,8 @@
 name: Publish Atelier Forms
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,19 +14,59 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     environment:
       name: github-pages
     steps:
-      - name: Verify and unpack the complete site
+      - name: Fetch and verify the full public site
         run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/atelier-v66/atelier-site-v66.zip" -o atelier.zip
-          echo 'e09a47d728b1ddc5e422e2a76adfa16f78030bf5881df6e60562185fe3235288  atelier.zip' | sha256sum --check
-          unzip -q atelier.zip -d public
-          test -s public/index.html
-          test -s public/compare.html
-          test -s public/arena.html
-          test -s public/world2/ordinary/chicken/model.glb
+          python3 - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import quote
+          from urllib.request import urlopen
+          from time import sleep
+          import base64, gzip, re
+          host = 'https://pebblehorn-3d.sedatesnapdragon1.chatgpt.site/'
+          inventory = gzip.decompress(base64.b64decode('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')).decode().splitlines()
+          assert len(inventory) == 242 and len(set(inventory)) == 242
+          assert sum(s.endswith('.glb') for s in inventory) == 90
+          def copy(relative):
+              assert re.fullmatch(r'[A-Za-z0-9._/-]+', relative) and not relative.startswith('/') and '..' not in relative.split('/')
+              dst = Path('public') / relative
+              address = host + ('' if relative == 'index.html' else quote(relative)) + '?mirror=v66'
+              for attempt in range(3):
+                  try:
+                      with urlopen(address, timeout=30) as f:
+                          content = f.read()
+                      assert content
+                      if dst.suffix == '.glb': assert content[:4] == b'glTF'
+                      if dst.suffix == '.webp': assert content[8:12] == b'WEBP'
+                      if dst.suffix in ('.js', '.mjs', '.css'): assert not content.lstrip().startswith(b'<')
+                      break
+                  except Exception as error:
+                      if attempt == 2: raise RuntimeError(f'{relative}: {error}') from error
+                      sleep(attempt+1)
+              if dst.suffix == '.html':
+                  text = content.decode('utf-8')
+                  if relative == 'index.html': assert 'viewer-main-v66.mjs' in text
+                  def local(match):
+                      key, target = match.groups()
+                      return key + (target+'.html' if target in ('compare','arena') else target or './')
+                  content = re.sub(r'((?:href|src)=")/(?!/)([^"]*)', local, text).encode()
+              if dst.name.startswith('arena') and dst.suffix == '.mjs':
+                  text = content.decode()
+                  text = re.sub(r"fetch\('/'\+(pets\[\w+\]\.file)\)",r"fetch(new URL('../'+\1,import.meta.url))",text)
+                  text = text.replace("img.src='/'+pets[c.pet].image", "img.src=new URL('../'+pets[c.pet].image,import.meta.url).href")
+                  text = text.replace("img.src='/gallery/move-art-v60-'+key+'.webp'", "img.src=new URL('./move-art-v60-'+key+'.webp',import.meta.url).href")
+                  content = text.encode()
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              dst.write_bytes(content)
+          with ThreadPoolExecutor(max_workers=8) as executor:
+              list(executor.map(copy, inventory))
+          Path('public/.nojekyll').touch()
+          print('Complete: 242 files including 90 3D assets')
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
